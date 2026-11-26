@@ -1,3 +1,5 @@
+> **Atualización:** para el simulacro con códigos individuales, use las instrucciones de la última sección. La antigua clave colectiva y la lista ficticia compartida ya no habilitan el acceso de estudiantes.
+
 # Estructura y Evolución Estelar — Pregrado — ULS
 ## Plataforma de evaluaciones v2.0.1: publicación DEMO en Streamlit Community Cloud
 
@@ -36,3 +38,6 @@ de la clase. No se envían correos. No se cambia el modo sintético ni se habili
 de datos personales reales. La actualización/reinicio puede borrar los intentos temporales;
 no desplegar durante una actividad en curso. Para terminar el ensayo, conservar el JSON
 localmente y cerrar la ventana privada. La credencial docente no debe compartirse.
+
+## Simulacro con códigos individuales (pregrado)
+El punto de entrada `cloud_demo.py` requiere `EEE_TEACHER_TOKEN` y `EEE_ACCESS_VERIFIERS_JSON` en Secrets. El segundo es el JSON generado localmente con 21 identificadores aleatorios y SHA-256 de códigos de alta entropía. No subirlo al repositorio ni publicar el mapa privado. No se utiliza la antigua clave colectiva `EEE_DEMO_TOKEN`. Sin configuración válida, sólo es posible el acceso docente mediante una clave válida. Auditoría `?auditoria=1` exclusiva del docente. El código personal se requiere también para recuperar un intento; el código de recuperación debe corresponder al mismo perfil. Los campos RUT y correo del motor son marcadores sintéticos, no datos de los estudiantes. La actividad es sin nota, temporal y sin envío por correo. No reiniciar ni cambiar la configuración mientras se realiza. El almacenamiento temporal no es adecuado para una prueba oficial. Los datos pseudonimizados siguen sujetos a obligaciones de privacidad.

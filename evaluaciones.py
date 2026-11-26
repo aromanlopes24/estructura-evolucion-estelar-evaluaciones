@@ -14,7 +14,13 @@ from workspace import private_dir, list_activities, load_bundle, lock_workspace
 from activity import accepting
 from evaluation_config import load_config
 from evaluation_engine import DECLARATION
-PLATFORM_VERSION = "2.0-privacidad.candidata.1"
+PLATFORM_VERSION = "2.0.1"
+CODE_PROFILE = globals().get('_EEE_CODE_IDENTITY')
+if CODE_PROFILE is not None:
+    from cloud_codes import read_owned
+
+def read_attempt(store, token):
+    return read_owned(store, token, CODE_PROFILE) if CODE_PROFILE is not None else store.read(token)
 
 ROOT = Path(__file__).resolve().parent
 ICON = ROOT / 'assets' / 'stellar_evolution_icon.png'
@@ -99,6 +105,8 @@ def logout():
     for key in list(st.session_state.keys()):
         if key.startswith('ev_'):
             del st.session_state[key]
+    if CODE_PROFILE is not None:
+        st.session_state.pop('cloud_code_access', None)
     st.rerun()
 
 
@@ -118,7 +126,7 @@ with st.sidebar:
     st.markdown('### Estructura y Evolución Estelar')
     st.caption(f'Plataforma {PLATFORM_VERSION} · Actividad {VERSION}')
     st.markdown('**Actividad con calificación**' if activity.data['graded'] else '**Actividad sin calificación**')
-    st.write('1. Identifíquese.\n2. Guarde sus respuestas.\n3. Revise y finalice.\n4. Descargue el archivo y envíelo por correo.')
+    st.write('1. Identifíquese.\n2. Guarde sus respuestas.\n3. Revise y finalice.\n4. Descargue el archivo.' if CODE_PROFILE is not None else '1. Identifíquese.\n2. Guarde sus respuestas.\n3. Revise y finalice.\n4. Descargue el archivo y envíelo por correo.')
     st.info('Si se interrumpe la conexión, vuelva a entrar con su código de recuperación. Se recuperará el último guardado confirmado, mientras el almacenamiento del servidor siga disponible.')
 
 st.title(TITLE)
@@ -129,17 +137,29 @@ if globals().get('_EEE_CLOUD_TEACHER', False):
 code = st.session_state.get('ev_code')
 if not code:
     st.info(activity.data['instructions'])
-    st.caption('El RUT y el correo deben coincidir con la lista privada del profesor. El nombre no requiere coincidencia literal.')
+    if CODE_PROFILE is not None:
+        st.caption('Acceso personal validado. No ingrese datos personales en sus respuestas.')
+        st.caption('Perfil: ' + CODE_PROFILE[0])
+        if st.button('Cerrar acceso', key='ev_exit_access'):
+            logout()
+    else:
+        st.caption('El RUT y el correo deben coincidir con la lista privada del profesor. El nombre no requiere coincidencia literal.')
     if not is_open: st.warning('No se admiten nuevos intentos. Puede recuperar uno existente o descargar una entrega.')
-    if store.config.mode == 'demo':
+    if CODE_PROFILE is not None:
+        st.warning('Simulacro sin nota · almacenamiento temporal. Conserve su respaldo y su entrega.')
+    elif store.config.mode == 'demo':
         st.warning('Modo DEMO — sólo estudiantes ficticios. No ingrese datos personales reales.')
     new_tab, resume_tab = st.tabs(['Iniciar actividad', 'Recuperar un intento'])
     with new_tab:
         with st.form('ev_new'):
-            name = st.text_input('Nombre y apellido(s)', max_chars=120)
-            rut = st.text_input('RUT', max_chars=20, placeholder='12.345.678-5')
-            email = st.text_input('Correo institucional', max_chars=200)
-            declared = st.checkbox(DECLARATION)
+            if CODE_PROFILE is not None:
+                name, rut, email = CODE_PROFILE
+                declared = st.checkbox(DECLARATION)
+            else:
+                name = st.text_input('Nombre y apellido(s)', max_chars=120)
+                rut = st.text_input('RUT', max_chars=20, placeholder='12.345.678-5')
+                email = st.text_input('Correo institucional', max_chars=200)
+                declared = st.checkbox(DECLARATION)
             start = st.form_submit_button('Iniciar actividad', type='primary', disabled=not is_open, use_container_width=True)
         if start:
             try:
@@ -156,7 +176,7 @@ if not code:
             resume = st.form_submit_button('Recuperar', type='primary', use_container_width=True)
         if resume:
             try:
-                store.read(entered)
+                read_attempt(store, entered)
             except EvaluationError as exc:
                 st.warning(str(exc))
             except (OSError, sqlite3.Error):
@@ -166,7 +186,7 @@ if not code:
     st.stop()
 
 try:
-    attempt = store.read(code)
+    attempt = read_attempt(store, code)
 except EvaluationError as exc:
     st.warning(str(exc))
     if st.button('Volver al acceso'):
@@ -183,7 +203,7 @@ total = len(questions)
 with st.sidebar:
     st.divider()
     st.text(attempt['name'])
-    st.caption('Identificación cotejada con la lista; autoría declarada.')
+    st.caption('Código personal validado; autoría declarada.' if CODE_PROFILE is not None else 'Identificación cotejada con la lista; autoría declarada.')
     st.caption(f"Intento: {attempt['attempt_id']}")
     with st.expander('Ver código de recuperación'):
         st.code(code, language=None)
@@ -199,25 +219,29 @@ if attempt['finalized_at']:
     except (OSError, sqlite3.Error, EvaluationError):
         st.error('No se pudo generar el archivo. Recupere el intento con su código y vuelva a intentarlo.')
         st.stop()
-    st.markdown('### Entrega al profesor')
-    st.write('Descargue el archivo JSON. No lo modifique ni cambie su extensión. '
-             'Adjúntelo a un mensaje enviado desde el mismo correo institucional que registró al entrar.')
+    st.markdown('### Archivo final del simulacro' if CODE_PROFILE is not None else '### Entrega al profesor')
+    if CODE_PROFILE is not None:
+        st.write('Descargue y conserve el archivo JSON. No lo modifique. No es necesario enviarlo por correo.')
+    else:
+        st.write('Descargue el archivo JSON. No lo modifique ni cambie su extensión. '
+                 'Adjúntelo a un mensaje enviado desde el mismo correo institucional que registró al entrar.')
     st.download_button('Descargar archivo de entrega (.json)', content, file_name=filename,
                        mime='application/json', on_click='ignore', key=f'ev_final_download_{attempt["attempt_id"]}',
                        type='primary', use_container_width=True)
-    subject = f'EEE - {activity.id} - {attempt["attempt_id"]}'
-    recipient = store.config.professor_email
-    st.markdown('**Asunto del mensaje:**')
-    st.code(subject, language=None)
-    if recipient and '@' in recipient and not any(c.isspace() for c in recipient):
-        st.write('Destinatario:', recipient)
-        body = f'Estimado profesor:\n\nAdjunto el archivo de entrega de la actividad {activity.title}.\n\nSaludos.'
-        link = f'mailto:{quote(recipient, safe="@.")}?subject={quote(subject)}&body={quote(body)}'
-        st.markdown(f'[Abrir un mensaje de correo]({link})')
-    else:
-        st.caption('Destinatario: el correo institucional indicado por el profesor en las instrucciones de la actividad.')
-    st.warning('La descarga NO envía el correo. Adjunte manualmente el archivo descargado, envíe el mensaje y compruebe su carpeta Enviados.')
-    st.caption(f'Archivo esperado: {filename}. Contiene datos personales y respuestas; no lo comparta con terceros.')
+    if CODE_PROFILE is None:
+        subject = f'EEE - {activity.id} - {attempt["attempt_id"]}'
+        recipient = store.config.professor_email
+        st.markdown('**Asunto del mensaje:**')
+        st.code(subject, language=None)
+        if recipient and '@' in recipient and not any(c.isspace() for c in recipient):
+            st.write('Destinatario:', recipient)
+            body = f'Estimado profesor:\n\nAdjunto el archivo de entrega de la actividad {activity.title}.\n\nSaludos.'
+            link = f'mailto:{quote(recipient, safe="@.")}?subject={quote(subject)}&body={quote(body)}'
+            st.markdown(f'[Abrir un mensaje de correo]({link})')
+        else:
+            st.caption('Destinatario: el correo institucional indicado por el profesor en las instrucciones de la actividad.')
+        st.warning('La descarga NO envía el correo. Adjunte manualmente el archivo descargado, envíe el mensaje y compruebe su carpeta Enviados.')
+    st.caption(f'Archivo esperado: {filename}. Conserve sus respuestas en privado.' if CODE_PROFILE is not None else f'Archivo esperado: {filename}. Contiene datos personales y respuestas; no lo comparta con terceros.')
     st.info('Si la descarga se interrumpe, vuelva a pulsar el botón de descarga. '
             'También puede recuperar este intento finalizado con su código privado y descargar el mismo archivo. '
             'No inicie otro intento.')

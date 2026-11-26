@@ -24,3 +24,8 @@ deleted/
 secrets.toml
 *_privado*
 diagnosticos*/
+
+verificadores_cloud.json
+*simulacro*secrets*
+PATCH_EEE*.py
+mapa_privado.csv
