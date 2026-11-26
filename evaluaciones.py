@@ -37,7 +37,10 @@ def get_store(path, fingerprint, _config, _activity):
     return Store(Path(path) / 'activity.sqlite3', _config, _activity, Path(path))
 
 try:
-    workspace_path = private_dir(Path(os.environ['EEE_WORKSPACE']))
+    configured_workspace = globals().get('_EEE_CLOUD_WORKSPACE')
+    if configured_workspace is None:
+        configured_workspace = os.environ['EEE_WORKSPACE']
+    workspace_path = private_dir(Path(configured_workspace))
     hold_workspace(str(workspace_path))
     catalog = list_activities(workspace_path)
 except (KeyError, OSError, ValueError, sqlite3.Error):
@@ -120,6 +123,8 @@ with st.sidebar:
 
 st.title(TITLE)
 st.caption(f'Universidad de La Serena · Estructura y Evolución Estelar · {activity.id}')
+if globals().get('_EEE_CLOUD_TEACHER', False):
+    st.info('Perfil privado de prueba docente · fuera del registro de los 21 estudiantes. No envíe correos.')
 
 code = st.session_state.get('ev_code')
 if not code:

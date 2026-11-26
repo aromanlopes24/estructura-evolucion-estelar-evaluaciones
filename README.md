@@ -22,3 +22,17 @@ La página `?auditoria=1` (requiere la misma clave) ofrece un resumen de recuent
 ### Identificador ficticio para la comprobación manual (segunda actividad)
 
 Nombre: Estudiante ficticio 21. RUT: `90000021-9`. Correo: `prueba21@example.invalid`. No corresponde a un registro de la ULS.
+
+
+### Perfil de prueba docente (2026-11-26)
+
+Opcional: añadir en Streamlit Secrets `EEE_TEACHER_TOKEN` con una clave aleatoria
+nueva, distinta de `EEE_DEMO_TOKEN`. Sin esa clave, el perfil docente está desactivado.
+En una ventana privada del navegador, abrir la misma URL y entrar con la clave docente.
+Nombre ficticio: Profesor de prueba; RUT `90000022-7`; correo `prueba22@example.invalid`.
+La copia docente incluye las mismas cinco preguntas y figuras, con su propio ID,
+registro, clave y SQLite. No aparece en el catálogo de estudiantes ni cambia la auditoría
+de la clase. No se envían correos. No se cambia el modo sintético ni se habilita el uso
+de datos personales reales. La actualización/reinicio puede borrar los intentos temporales;
+no desplegar durante una actividad en curso. Para terminar el ensayo, conservar el JSON
+localmente y cerrar la ventana privada. La credencial docente no debe compartirse.

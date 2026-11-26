@@ -4,6 +4,7 @@ import csv
 import hashlib
 import hmac
 import io
+import json
 import tempfile
 import threading
 from collections import Counter
@@ -19,6 +20,10 @@ _LOCK = threading.Lock()
 _TEMP = None
 _WORKSPACE = None
 _LOCK_FD = None
+_TEACHER_TEMP = None
+_TEACHER_WORKSPACE = None
+_TEACHER_LOCK_FD = None
+TEACHER_ACTIVITY_ID = "EEE-2026-T1-PRACTICA-DOCENTE"
 
 
 def token_digest(secret):
@@ -86,3 +91,78 @@ def audit_summary(root):
             'unique_question_orders': len({tuple(q['id'] for q in r['questions']) for r in rows}),
             'unique_numeric_variants': len({tuple((q['id'], str(q.get('parameters'))) for q in r['questions'] if q['type']=='numeric') for r in rows}) if any(q['type']=='numeric' for q in a.questions) else None})
     return result
+
+
+# A teacher login is not a student login. Bind each authenticated session to
+# its explicit role and digest, including after rotation of either secret.
+def teacher_token_digest(secret, student_digest):
+    try:
+        value = token_digest(secret)
+    except (TypeError, ValueError):
+        return None
+    return None if hmac.compare_digest(value, student_digest) else value
+
+
+def access_for_candidate(candidate, student_digest, teacher_digest):
+    if teacher_digest is not None and authorized(candidate, teacher_digest):
+        return ('teacher', teacher_digest)
+    if authorized(candidate, student_digest):
+        return ('student', student_digest)
+    return None
+
+
+def authenticated_role(session, student_digest, teacher_digest):
+    if not isinstance(session, (list, tuple)) or len(session) != 2:
+        return None
+    role, digest = session
+    expected = {'student': student_digest, 'teacher': teacher_digest}.get(role) if isinstance(role, str) else None
+    if not isinstance(digest, str) or expected is None:
+        return None
+    if hmac.compare_digest(digest.encode('utf-8'), expected.encode('utf-8')):
+        return role
+    return None
+
+
+def teacher_workspace():
+    """One private synthetic account and a separate copy of the five-question practice.
+
+    Not a 22nd row in the student roster. Never uses student keys or a student DB.
+    The cloned manifest marks the resulting exports unmistakably as teacher tests.
+    """
+    global _TEACHER_TEMP, _TEACHER_WORKSPACE, _TEACHER_LOCK_FD
+    with _LOCK:
+        if _TEACHER_WORKSPACE is not None:
+            return _TEACHER_WORKSPACE
+        tmp = tempfile.TemporaryDirectory(prefix='eee-v201-teacher-test-')
+        root = Path(tmp.name) / 'workspace'
+        try:
+            init_workspace(root, 'demo')
+            data = io.StringIO(newline='')
+            w = csv.writer(data)
+            w.writerow(['rut', 'correo'])
+            teacher = demo_rows(N_DEMO + 1)[-1]
+            w.writerow(teacher)
+            import_roster(root, 'DOCENTE', data.getvalue().encode('utf-8'))
+            manifest = json.loads((ROOT/'examples/practica.json').read_text(encoding='utf-8'))
+            manifest['id'] = TEACHER_ACTIVITY_ID
+            manifest['title'] = manifest['title'] + ' · prueba privada docente'
+            manifest['instructions'] = ('Prueba privada del profesor, sin calificación y fuera de los recuentos '
+                                        'del curso. Use sólo los datos ficticios de su perfil de prueba. '
+                                        'Practique el guardado, la recuperación y la descarga. No envíe correos.')
+            if manifest['graded']:
+                raise ValueError('Teacher test must not be graded')
+            path = Path(tmp.name)/'teacher_activity.json'
+            path.write_text(json.dumps(manifest, ensure_ascii=False), encoding='utf-8')
+            aid, n, _ = create_activity(root, 'DOCENTE', path, ROOT/'examples/figures')
+            if aid != TEACHER_ACTIVITY_ID or n != 1:
+                raise ValueError('Unexpected teacher test configuration')
+            set_gate(root, aid, True)
+            _, a, cfg = load_bundle(root, aid)
+            if cfg.mode != 'demo' or cfg.professor_email or cfg.roster != dict([teacher]) or a.data['graded']:
+                raise ValueError('Unexpected teacher test configuration')
+            fd = lock_workspace(root)
+        except BaseException:
+            tmp.cleanup()
+            raise
+        _TEACHER_TEMP, _TEACHER_WORKSPACE, _TEACHER_LOCK_FD = tmp, root, fd
+        return root
