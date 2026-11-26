@@ -1,0 +1,19 @@
+{
+  "id": "EEE-EJEMPLO-02",
+  "revision": "r1",
+  "title": "Actividad de ejemplo 02 — configuración",
+  "kind": "actividad",
+  "graded": false,
+  "instructions": "Ejemplo técnico, no corresponde a la Prueba N.º 3.",
+  "duration_minutes": null,
+  "shuffle_questions": false,
+  "shuffle_options": false,
+  "questions": [
+    {
+      "id": "Q01",
+      "type": "text",
+      "title": "Prueba de actividad independiente",
+      "prompt": "Escriba una frase para comprobar que esta actividad tiene un registro independiente."
+    }
+  ]
+}

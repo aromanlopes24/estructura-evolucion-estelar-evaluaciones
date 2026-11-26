@@ -1,0 +1,823 @@
+{
+  "id": "EEE-2026-T1-PRACTICA",
+  "revision": "r1",
+  "title": "Tutorial de familiarización",
+  "kind": "practica",
+  "graded": false,
+  "instructions": "Esta actividad no tiene nota. Practique la identificación, el guardado, la recuperación y la entrega. Envíe el archivo final desde el correo registrado.",
+  "duration_minutes": 15,
+  "shuffle_questions": true,
+  "shuffle_options": true,
+  "questions": [
+    {
+      "id": "P01",
+      "type": "choice",
+      "title": "Agotamiento del hidrógeno central",
+      "prompt": "¿Qué ocurre inicialmente con el núcleo de helio de una estrella de baja masa al agotarse el hidrógeno central?",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Permanece en el mismo estado termodinámico."
+        },
+        {
+          "id": "o2",
+          "text": "Se contrae y se calienta."
+        },
+        {
+          "id": "o3",
+          "text": "Se expande y se enfría inmediatamente."
+        },
+        {
+          "id": "o4",
+          "text": "Desaparece y deja una cavidad central."
+        }
+      ]
+    },
+    {
+      "id": "P02",
+      "type": "choice",
+      "title": "Lectura de un diagrama H–R",
+      "figure": "hr",
+      "prompt": "En el desplazamiento esquemático desde A hasta B, ¿cómo cambian la luminosidad y la temperatura efectiva?",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Aumentan ambas."
+        },
+        {
+          "id": "o2",
+          "text": "Disminuyen ambas."
+        },
+        {
+          "id": "o3",
+          "text": "Aumenta la luminosidad y disminuye la temperatura efectiva."
+        },
+        {
+          "id": "o4",
+          "text": "Disminuye la luminosidad y aumenta la temperatura efectiva."
+        }
+      ]
+    },
+    {
+      "id": "P03",
+      "type": "numeric",
+      "title": "Relación entre radio y luminosidad",
+      "prompt": "Dos estrellas tienen la misma temperatura efectiva. El radio de la estrella B es tres veces el radio de A. Determine el cociente L_B/L_A (sin unidades).",
+      "unit": "L_B/L_A",
+      "formula": "L=4\\pi R^2\\sigma T_{\\mathrm{eff}}^4",
+      "variants": [
+        {
+          "parameters": {
+            "radio_B_sobre_A": 1.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 1.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 1.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 1.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 1.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 1.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 1.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 1.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 1.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 1.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 2.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 2.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 2.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 2.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 2.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 2.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 2.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 2.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 2.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 2.4. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 2.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 2.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 2.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 2.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 2.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 2.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 2.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 2.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 2.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 2.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 3.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 3.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 3.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 3.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 3.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 3.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 3.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 3.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 3.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 3.4. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 3.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 3.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 3.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 3.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 3.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 3.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 3.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 3.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 3.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 3.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 4.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 4.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 4.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 4.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 4.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 4.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 4.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 4.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 4.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 4.4. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 4.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 4.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 4.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 4.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 4.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 4.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 4.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 4.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 4.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 4.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 5.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 5.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 5.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 5.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 5.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 5.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 5.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 5.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 5.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 5.4. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 5.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 5.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 5.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 5.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 5.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 5.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 5.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 5.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 5.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 5.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 6.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 6.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 6.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 6.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 6.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 6.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 6.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 6.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 6.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 6.4. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 6.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 6.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 6.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 6.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 6.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 6.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 6.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 6.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 6.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 6.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 7.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 7.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 7.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 7.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 7.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 7.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 7.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 7.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 7.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 7.4. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 7.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 7.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 7.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 7.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 7.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 7.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 7.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 7.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 7.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 7.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 8.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 8.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 8.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 8.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 8.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 8.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 8.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 8.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 8.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 8.4. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 8.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 8.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 8.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 8.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 8.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 8.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 8.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 8.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 8.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 8.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 9.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 9.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 9.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 9.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 9.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 9.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 9.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 9.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 9.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 9.4. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 9.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 9.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 9.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 9.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 9.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 9.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 9.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 9.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 9.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 9.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 10.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 10.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 10.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 10.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 10.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 10.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 10.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 10.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 10.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 10.4. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 10.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 10.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 10.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 10.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 10.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 10.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 10.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 10.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 10.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 10.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 11.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 11.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 11.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 11.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 11.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 11.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 11.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 11.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 11.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 11.4. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 11.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 11.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 11.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 11.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 11.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 11.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 11.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 11.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 11.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 11.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 12.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 12.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 12.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 12.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 12.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 12.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 12.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 12.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 12.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 12.4. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 12.5
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 12.5. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 12.6
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 12.6. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 12.7
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 12.7. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 12.8
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 12.8. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 12.9
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 12.9. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 13.0
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 13.0. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 13.1
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 13.1. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 13.2
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 13.2. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 13.3
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 13.3. Determine L_B/L_A (sin unidades)."
+        },
+        {
+          "parameters": {
+            "radio_B_sobre_A": 13.4
+          },
+          "prompt": "Dos estrellas tienen la misma temperatura efectiva. El cociente de radios R_B/R_A es 13.4. Determine L_B/L_A (sin unidades)."
+        }
+      ]
+    },
+    {
+      "id": "P04",
+      "type": "text",
+      "title": "Evolución post-secuencia principal",
+      "prompt": "Explique brevemente cómo puede responder la envoltura de una estrella cuando su núcleo se contrae después de la secuencia principal. Escriba dos o tres frases."
+    },
+    {
+      "id": "P05",
+      "type": "choice",
+      "title": "Estructura interna esquemática",
+      "figure": "layers",
+      "prompt": "El esquema representa una estrella de baja masa con núcleo inerte de helio (A), una capa delgada circundante (B) y una envoltura (C). ¿En qué región se concentra la fusión de hidrógeno por capas?",
+      "options": [
+        {
+          "id": "o1",
+          "text": "En la región A."
+        },
+        {
+          "id": "o2",
+          "text": "En la región C de manera uniforme."
+        },
+        {
+          "id": "o3",
+          "text": "En las tres regiones por igual."
+        },
+        {
+          "id": "o4",
+          "text": "En la región B."
+        }
+      ]
+    }
+  ]
+}
