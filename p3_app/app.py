@@ -2,15 +2,17 @@
 from __future__ import annotations
 import io, json, secrets, tempfile, time, zipfile
 from pathlib import Path
+from datetime import datetime
 import streamlit as st
 import streamlit.components.v1 as components
 from local_checkpoint import slot_for,make_packet,restore
 from core import (Bank, Backend, Store, EXAM, VERSION, RELEASE, DECLARATION, OPEN, CLOSE, TZ, now,
                   key_bytes, accounts_from, token_digest, identify, session_role, decrypt_bundle,
-                  question_view, canonical, sha, EvaluationError)
+                  question_view, canonical, sha, EvaluationError, ACK_LABEL, INSTRUCTIONS,
+                  content_available, acknowledgement_slot, acknowledge, verify_ack)
 
 ROOT=Path(__file__).resolve().parent
-st.set_page_config(page_title='EEE · Prueba 3',page_icon='⭐',layout='centered')
+st.set_page_config(page_title='EEE · Prueba 3',page_icon='⭐',layout='centered',initial_sidebar_state='expanded')
 st.markdown('''<style>.block-container {padding-top:2rem;max-width:980px;}</style>''',unsafe_allow_html=True)
 
 def stop_error(msg):
@@ -25,6 +27,8 @@ try:
     # Official mode stays locked until explicit approval of either storage route.
     dsn=st.secrets.get('EEE_P3_DB_DSN','')
     browser_approved=st.secrets.get('EEE_P3_BROWSER_BACKUP_APPROVED') is True
+    master=key_bytes(st.secrets['EEE_P3_STORAGE_KEY'])
+    preflight_only=st.secrets.get('EEE_P3_PREFLIGHT_ONLY') is True
     if mode=='oficial' and (st.secrets.get('EEE_P3_APPROVED') is not True or (not dsn and not browser_approved)):raise ValueError()
 except Exception:
     st.title('Estructura y Evolución Estelar')
@@ -60,15 +64,65 @@ if identity is None:
         login=identify(candidate,accounts,teacher_digest)
         if login is None or (mode=='bloqueado' and login[0]!='teacher'):
             st.error('Código no autorizado o evaluación no habilitada.')
-        elif login[0]=='student' and mode=='oficial' and now()<OPEN:
-            st.info('La evaluación aún no está abierta.')
         else:
             st.session_state['p3_login']=login;st.session_state['p3_login_mode']=mode;st.rerun()
     st.stop()
 role,sid=identity
-if role=='student' and (mode=='bloqueado' or (mode=='oficial' and now()<OPEN)):
-    st.info('La evaluación aún no está habilitada.');st.button('Cerrar acceso',on_click=logout);st.stop()
 if st.query_params.get('auditoria')=='1' and role!='teacher':stop_error('Acceso reservado al profesor.')
+
+selected_mode='docente' if role=='teacher' else mode
+
+def instructions_panel():
+    st.subheader('Instrucciones generales')
+    for i,line in enumerate(INSTRUCTIONS,1):st.markdown(f'{i}. {line}')
+
+def clock_panel(waiting=False):
+    # Browser animation only: no repeated full-app reruns, no widget drafts lost.
+    # Time remaining is initialized by the server, never read from the user's wall clock.
+    remaining=max(0,int(((OPEN if waiting else CLOSE)-now()).total_seconds()*1000))
+    label='Tiempo hasta la apertura' if waiting else 'Tiempo restante de la evaluación'
+    html="""<!doctype html><html lang="es"><meta charset="utf-8"><style>body{margin:0;font:14px system-ui;color:#333}#clock{padding:7px 10px;background:#f4f5f6;border:1px solid #d5d8dc;border-radius:8px}#value{font-size:29px;font-weight:700;font-variant-numeric:tabular-nums}#hint{font-size:12px;line-height:1.3;color:#333}</style><div id="clock"><div id="label"></div><div id="value"></div><div id="hint" role="status"></div></div><script>const base=__REMAIN__,waiting=__WAITING__,start=performance.now();document.getElementById('label').textContent=__LABEL__;let last='';function tick(){const s=Math.max(0,Math.ceil((base-(performance.now()-start))/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,v=s%60;let c='#237341',msg='Tiempo disponible. Guarde cada respuesta.';if(waiting){c='#355e83';msg=s?'Las instrucciones ya están disponibles.':'Apertura: espere la actualización automática.'}else if(s===0){c='#a52222';msg='Plazo vencido. Finalice y descargue lo ya guardado.'}else if(s<=300){c='#a52222';msg='Guarde los cambios y finalice ahora.'}else if(s<=900){c='#a34e12';msg='Revise sus respuestas y prepare la entrega.'}else if(s<=1800){c='#806100';msg='Organice el tiempo restante.'}const value=document.getElementById('value');value.style.color=c;value.textContent=[h,m,v].map(x=>String(x).padStart(2,'0')).join(':');if(last!==msg){document.getElementById('hint').textContent=msg;last=msg;}}tick();setInterval(tick,250);</script></html>"""
+    components.html(html.replace('__REMAIN__',str(remaining)).replace('__WAITING__','true' if waiting else 'false').replace('__LABEL__',json.dumps(label)),height=106,scrolling=False)
+
+ack_component=components.declare_component('eee_p3_instructions',path=str(ROOT/'instructions_component'))
+def acknowledgement_ui():
+    if selected_mode=='oficial' and not OPEN<=now()<CLOSE:return None
+    slot=acknowledgement_slot(master,selected_mode,sid)
+    ack=st.session_state.get('p3_instructions_ack')
+    if not verify_ack(master,selected_mode,sid,ack,now()):ack=None
+    returned=ack_component(slot=slot,record=ack,key='p3_ack_'+slot,default=None)
+    if not ack and isinstance(returned,dict) and returned.get('slot')==slot and verify_ack(master,selected_mode,sid,returned.get('record'),now()):
+        ack=returned['record'];st.session_state['p3_instructions_ack']=ack
+    if ack:
+        st.success('Lectura de instrucciones y declaración confirmadas.')
+        st.caption('Confirmación registrada: '+datetime.fromisoformat(ack['payload']['accepted_at_utc']).astimezone(TZ).strftime('%d/%m/%Y %H:%M:%S (hora de Chile)'))
+        return ack
+    if mode=='oficial' and now()>=CLOSE:return None
+    with st.form('p3_instructions'):
+        read=st.checkbox(ACK_LABEL,value=False,key='p3_ack_read')
+        declared=st.checkbox(DECLARATION,value=False,key='p3_ack_declared')
+        accepted=st.form_submit_button('Confirmar instrucciones',type='primary')
+    if accepted:
+        try:st.session_state['p3_instructions_ack']=acknowledge(master,selected_mode,sid,now(),read,declared);st.rerun()
+        except EvaluationError as exc:st.warning(str(exc))
+    return None
+
+@st.fragment(run_every='5s')
+def opening_watch():
+    if not preflight_only and content_available(mode,now()):st.rerun(scope='app')
+
+if preflight_only or not content_available(mode,now()):
+    st.title('Prueba 3 — Estructura y Evolución Estelar')
+    st.caption('Pregrado · Universidad de La Serena · '+RELEASE)
+    st.info('La evaluación aún no está habilitada. Las preguntas se habilitarán a las 09:45 del jueves 3 de diciembre de 2026.')
+    if mode=='oficial':clock_panel(waiting=True)
+    instructions_panel()
+    st.button('Iniciar actividad',disabled=True,type='primary')
+    st.button('Actualizar estado')
+    st.button('Cerrar acceso',on_click=logout)
+    if mode=='oficial':opening_watch()
+    st.stop()
+
 
 @st.cache_resource
 def local_storage():
@@ -119,16 +173,12 @@ st.caption('Pregrado · Universidad de La Serena · '+RELEASE)
 if role=='teacher':st.info('Perfil privado de prueba docente · fuera de los recuentos de la clase.')
 elif mode=='ensayo':st.warning('Homologación reservada · no constituye una entrega oficial.')
 st.caption('Las respuestas guardadas se respaldan automáticamente, de forma cifrada, en este navegador. Use el mismo navegador si necesita recuperar la prueba. Al finalizar, descargue un único archivo de entrega.')
+if selected_mode=='oficial':clock_panel()
 
-@st.fragment(run_every='15s')
 def exam_clock():
     if selected_mode!='oficial':
         st.caption('Ensayo sin límite horario; prueba oficial 09:45–11:15.')
-    else:
-        remain=max(0,int((CLOSE-now()).total_seconds()));m,s=divmod(remain,60)
-        st.metric('Tiempo hasta el cierre',f'{m:02d}:{s:02d}')
-        if remain==0:st.warning('Plazo vencido: no se guardan nuevos cambios. Descargue lo ya registrado.')
-        st.caption('Hora de Chile · 09:45–11:15 · 03/12/2026')
+    else:clock_panel()
 
 with st.sidebar:
     st.markdown('### Estructura y Evolución Estelar')
@@ -156,7 +206,7 @@ def waiting_for_local():
 
 recovery=st.session_state.get('p3_recovery')
 if not recovery:
-    st.info('Evaluación individual, sin consulta y sin IA. 25 preguntas de selección única. Justifique brevemente cada elección. Guarde cada respuesta antes de cambiar de pregunta. Reserve tiempo para revisar, finalizar y descargar.')
+    st.info('Evaluación individual. Las respuestas deben ser de autoría propia. 25 preguntas de selección única. Cada alternativa correcta vale 3,2 puntos. La justificación es facultativa y aporta hasta 0,8 puntos adicionales por pregunta. Puede entregar sin justificar: con las 25 alternativas correctas obtiene 80 de 100 puntos (nota 5,5). Escala de notas de 1,0 a 7,0 con exigencia del 60 %. Guarde cada respuesta antes de cambiar de pregunta y reserve tiempo para revisar, finalizar y descargar.')
     try:exists=store.exists(sid)
     except Exception:stop_error('No se pudo consultar su intento. Vuelva a entrar o contacte al profesor.')
     local=local_status(request=not exists)
@@ -186,11 +236,14 @@ if not recovery:
     a,b=st.tabs(['Iniciar actividad','Recuperar un intento'])
     with a:
         if exists:st.info('Ya existe un intento. Use la pestaña Recuperar un intento.')
+        if not exists and store.editable():
+            with st.expander('Instrucciones generales',expanded=True):instructions_panel()
+            accepted_ack=acknowledgement_ui()
+        else:accepted_ack=None
         with st.form('p3_start'):
-            declared=st.checkbox(DECLARATION)
-            start=st.form_submit_button('Iniciar actividad',disabled=exists or not store.editable(),type='primary')
+            start=st.form_submit_button('Iniciar actividad',disabled=exists or not store.editable() or not accepted_ack,type='primary')
         if start:
-            try:st.session_state['p3_recovery']=store.start(sid,declared);move('recovery_code',0)
+            try:st.session_state['p3_recovery']=store.start(sid,True,accepted_ack);move('recovery_code',0)
             except EvaluationError as exc:st.warning(str(exc))
             except Exception:st.error('No se pudo confirmar el inicio. Consulte al profesor antes de repetir.')
     with b:
@@ -232,10 +285,11 @@ elif local.get('state')=='error' or st.session_state.get('p3_local_bypass'):
     st.warning('Registro del servidor disponible, pero respaldo local no confirmado. Descargue un respaldo manual desde la revisión y avise al profesor.')
 else:waiting_for_local()
 marked,complete=store.counts(r)
+justified=sum(bool(x['justification'].strip()) for x in r['answers'].values())
 
 if r['finalized_at_utc']:
     st.success('Actividad finalizada. Las respuestas ya no se pueden modificar.')
-    st.write(f'{marked}/25 alternativas seleccionadas · {complete}/25 con justificación.')
+    st.write(f'{marked}/25 alternativas seleccionadas · {justified}/25 justificaciones facultativas registradas.')
     if r['finish_reason']=='plazo_vencido_sin_cambios':st.warning('Archivo generado después del cierre, exclusivamente con las respuestas guardadas antes del plazo.')
     try:name,data=store.export(sid,recovery)
     except Exception:stop_error('No se pudo generar la entrega. Recupere el intento y vuelva a descargar.')
@@ -254,7 +308,8 @@ if st.session_state.get('p3_screen')=='recovery_code' and store.editable():
     if st.button('Comenzar las preguntas',type='primary',disabled=not confirm):move('question',0)
     st.stop()
 
-st.progress(complete/25,text=f'{complete}/25 preguntas con alternativa y justificación · {marked}/25 alternativas seleccionadas')
+st.progress(marked/25,text=f'{marked}/25 preguntas respondidas (alternativas seleccionadas)')
+st.caption(f'Justificaciones facultativas registradas: {justified}/25. Alternativa correcta: 3,2 puntos; justificación: hasta 0,8 puntos adicionales. Puntaje máximo: 100. Exigencia: 60 %. Escala de notas: 1,0–7,0.')
 st.caption('Sólo se guardan los cambios al pulsar un botón Guardar. Revise la confirmación antes de cerrar la página.')
 if not store.editable():
     st.warning('Plazo vencido. Sólo podrá revisar y generar un archivo de las respuestas ya guardadas.')
@@ -266,7 +321,7 @@ if screen=='review':
         q=question_view(bank,r['assignment'],qid);a=r['answers'].get(qid,{'option':'','justification':''})
         left,right=st.columns([5,1])
         with left:
-            state='Completa' if a['option'] and a['justification'] else 'Incompleta' if a['option'] or a['justification'] else 'Pendiente'
+            state=('Respondida · con justificación' if a['justification'] else 'Respondida · sin justificación (opcional)') if a['option'] else ('Sin alternativa · con justificación' if a['justification'] else 'Sin responder')
             st.markdown(f'**{i+1}. {q["title"]}** · {state}')
             if a['option']:
                 opt=next(o for o in q['options'] if o['id']==a['option']);letter='ABCD'[q['options'].index(opt)]
@@ -274,9 +329,10 @@ if screen=='review':
             if a['justification']:st.text(a['justification'])
         with right:
             if st.button('Editar',key='p3_edit_'+qid,disabled=not store.editable()):move('question',i)
-    if complete<25:st.warning(f'Hay {25-complete} preguntas sin alternativa y justificación completas. Puede conservar respuestas parciales; no se completan automáticamente.')
-    if st.button('Volver a la primera pendiente',disabled=complete==25 or not store.editable(),width='stretch'):
-        i=next(i for i,qid in enumerate(order) if not (r['answers'].get(qid,{}).get('option') and r['answers'].get(qid,{}).get('justification')));move('question',i)
+    if marked<25:st.warning(f'Hay {25-marked} preguntas sin alternativa seleccionada. Puede finalizar con preguntas sin responder.')
+    else:st.success('Las 25 preguntas tienen alternativa seleccionada. Puede finalizar aunque no haya escrito justificaciones.')
+    if st.button('Volver a la primera pendiente',disabled=marked==25 or not store.editable(),width='stretch'):
+        i=next(i for i,qid in enumerate(order) if not r['answers'].get(qid,{}).get('option'));move('question',i)
     try:name,data=store.export(sid,recovery,backup=True);st.download_button('Descargar respaldo de respuestas guardadas (.json)',data,name,'application/json',on_click='ignore',width='stretch')
     except Exception:st.warning('No se pudo generar el respaldo.')
     st.caption('El respaldo descargado no es la entrega final. La copia automática del navegador permite una recuperación excepcional con autorización del profesor.')
@@ -301,9 +357,9 @@ opts=['']+[x['id'] for x in q['options']];labels={'':'Dejar sin responder',**{o[
 formkey='p3_q_'+r['attempt_id']+'_'+qid
 with st.form(formkey):
     option=st.radio('Seleccione una alternativa',opts,index=opts.index(a['option']),format_func=labels.__getitem__,key=formkey+'_option',horizontal=True)
-    st.markdown('**Justificación breve (obligatoria)**')
+    st.markdown('**Justificación breve (facultativa · hasta 0,8 puntos adicionales)**')
     st.markdown(q['justification_prompt'])
-    j=st.text_area('Justifique su elección (una o dos frases)',value=a['justification'],height=140,max_chars=1200,key=formkey+'_just')
+    j=st.text_area('Justifique su elección (opcional; una o dos frases)',value=a['justification'],height=140,max_chars=1200,key=formkey+'_just')
     c1,c2=st.columns(2)
     with c1:prev=st.form_submit_button('← Guardar y anterior',disabled=i==0,width='stretch')
     with c2:nxt=st.form_submit_button('Guardar y siguiente →' if i<24 else 'Guardar e ir a revisión →',type='primary',width='stretch')
@@ -319,5 +375,5 @@ if prev or nxt or save or review:
         if nxt:move('question',i+1) if i<24 else move('review')
         if review:move('review')
         if save:st.session_state['p3_saved']=True;st.rerun()
-if st.session_state.pop('p3_saved',False):st.success('Respuesta y justificación guardadas.')
+if st.session_state.pop('p3_saved',False):st.success('Respuesta guardada. Se ha registrado también la justificación, si fue ingresada.')
 if st.button('Ir a revisión sin guardar cambios de esta pregunta',width='stretch'):move('review')

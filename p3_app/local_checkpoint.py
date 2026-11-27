@@ -6,7 +6,7 @@ from __future__ import annotations
 import base64, hmac, re
 from datetime import datetime
 from core import (EXAM, OPEN, CLOSE, canonical, sha, signature, strict_json,
-                  EvaluationError)
+                  EvaluationError, verify_ack_key)
 from privacy import derive, seal, unseal
 
 SCHEMA='eee.p3.browser/1'
@@ -58,7 +58,7 @@ def restore(store,sid,code,packet,grant):
         rec=store._recovery(code)
         if not hmac.compare_digest(rec,p['recovery_index']):raise EvaluationError('Código de recuperación no corresponde al respaldo.')
         r=p['record']
-        if set(r)-{'sid','attempt_id','started_at_utc','saved_at_utc','finalized_at_utc','finish_reason','assignment','answers','revision'}:raise ValueError()
+        if set(r)-{'sid','attempt_id','started_at_utc','saved_at_utc','finalized_at_utc','finish_reason','assignment','answers','revision','instructions_ack'}:raise ValueError()
         revision=r.get('revision',0)
         if type(revision) is not int or revision<0 or type(packet['revision']) is not int or packet['revision']!=revision or packet['aid']!=r['attempt_id'] or not re.fullmatch(r'[A-F0-9]{16}',r['attempt_id']) or r['sid']!=sid or r['assignment']!=store.assignments[sid]:raise ValueError()
         # Independently reconstruct the signed receipt from the record; exact match.
@@ -72,6 +72,8 @@ def restore(store,sid,code,packet,grant):
         if r['finalized_at_utc'] is not None:times.append(datetime.fromisoformat(r['finalized_at_utc']))
         if any(t.utcoffset() is None for t in times) or times!=sorted(times):raise ValueError()
         if store.mode=='oficial' and not OPEN<=times[0]<=times[1]<CLOSE:raise ValueError()
+        if store.mode=='oficial' or 'instructions_ack' in r:
+            if not verify_ack_key(store.key,store.mode,sid,r.get('instructions_ack'),times[0]):raise ValueError()
         if len(times)==3:
             if r['finish_reason'] not in ('voluntaria','plazo_vencido_sin_cambios') or (store.mode=='oficial' and (times[2]>=CLOSE)!=(r['finish_reason']=='plazo_vencido_sin_cambios')):raise ValueError()
         elif r['finish_reason'] is not None:raise ValueError()

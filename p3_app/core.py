@@ -13,13 +13,26 @@ from privacy import derive, seal, unseal, blind_index
 from evaluation_config import EvaluationError
 
 VERSION='P3-R01-mirror-1'  # receipt protocol remains compatible with R01
-RELEASE='P3-R02-respaldo-1'
+RELEASE='P3-R04D-operacional-1'
 EXAM='EEE-2026-P3-R01'
 N=21
 TZ=ZoneInfo('America/Santiago')
 OPEN=datetime(2026,12,3,9,45,tzinfo=TZ).astimezone(timezone.utc)
 CLOSE=datetime(2026,12,3,11,15,tzinfo=TZ).astimezone(timezone.utc)
-DECLARATION='Declaro que realizo personalmente esta evaluación, sin consulta de material de apoyo ni uso de herramientas de inteligencia artificial.'
+DECLARATION='Declaro que realizo esta evaluación personalmente, sin la ayuda de terceros, y que las respuestas entregadas son de mi propia autoría.'
+ACK_LABEL='He leído y comprendido las instrucciones y los criterios de evaluación de esta prueba.'
+INSTRUCTIONS_VERSION='P3-R04D-instrucciones-20261127'
+INSTRUCTIONS=(
+    'La evaluación es individual. Las respuestas deben ser de autoría propia.',
+    'La prueba contiene 25 preguntas de selección única, con orden individualizado. Cada alternativa correcta vale 3,2 puntos; la justificación es facultativa y aporta 0, 0,4 o 0,8 puntos según su validez física, incluso si la alternativa es incorrecta o está en blanco. No hay descuento adicional por respuestas incorrectas.',
+    'Puntaje máximo: 100. Escala de 1,0 a 7,0, exigencia del 60 %. Se redondea sólo la nota final a una décima. Con las 25 alternativas correctas y sin justificaciones se obtienen 80 puntos (nota 5,5).',
+    'La prueba abre el jueves 3 de diciembre de 2026 a las 09:45 y cierra a las 11:15 (hora de Chile continental, America/Santiago). Si entra tarde, el cierre no se desplaza.',
+    'Responda primero las alternativas si lo desea y utilice el tiempo restante para justificar y revisar. Una o dos frases fundamentadas, o una relación matemática interpretada, bastan.',
+    'Pulse Guardar después de cada respuesta o edición y compruebe la confirmación. Se conservan las respuestas guardadas en el servidor y un respaldo cifrado automático en este navegador. Use una ventana normal, no privada.',
+    'Conserve en privado el código de recuperación. Si se interrumpe la conexión, vuelva con el mismo navegador. Si el servidor pierde el intento, el profesor puede autorizar la restauración del respaldo local; no borre los datos del navegador.',
+    'A las 11:15 se bloquean los nuevos intentos y los cambios de respuestas. Reserve tiempo para guardar, revisar y finalizar. Después del cierre sólo se puede finalizar y descargar lo ya guardado.',
+    'Descargue un único JSON de entrega definitiva y envíelo desde su correo institucional a aroman@userena.cl, conforme a las instrucciones de Moodle. No modifique el archivo ni envíe códigos personales o de recuperación. La descarga no envía correo automáticamente.'
+)
 AAD=b'EEE-P3-R01:contenido:v1'
 MAGIC=b'EEEP3ENC1\x00'
 BUNDLE_FIELDS={'schema','exam_id','source_sha256','content','figures'}
@@ -37,6 +50,39 @@ def signature(key,v): return hmac.new(key,canonical(v),hashlib.sha256).hexdigest
 def key_bytes(value):
     if not isinstance(value,str) or not re.fullmatch(HEX_RE,value): raise EvaluationError('Clave de configuración no válida.')
     return bytes.fromhex(value)
+
+def instructions_digest():
+    return sha(canonical([INSTRUCTIONS_VERSION,ACK_LABEL,DECLARATION,list(INSTRUCTIONS)]))
+
+def content_available(mode, t):
+    # Before official opening, neither student nor teacher UI loads the bank.
+    return mode=='ensayo' or (mode=='oficial' and t>=OPEN)
+
+def acknowledgement_slot(master,mode,sid):
+    return signature(derive(master,'p3/instructions-slot'),[EXAM,mode,sid,instructions_digest()])
+
+def acknowledge(master,mode,sid,t,read,declared):
+    if read is not True or declared is not True or mode not in ('ensayo','docente','oficial'):
+        raise EvaluationError('Confirme la lectura de las instrucciones y la declaración de autoría.')
+    if mode=='oficial' and t<OPEN:raise EvaluationError('La confirmación estará disponible al abrirse la evaluación.')
+    if mode=='oficial' and t>=CLOSE:raise EvaluationError('El plazo de inicio ha terminado.')
+    p={'schema':'eee.p3.instructions/1','exam_id':EXAM,'mode':mode,'profile_id':sid,'version':INSTRUCTIONS_VERSION,'instructions_sha256':instructions_digest(),'accepted_at_utc':stamp(t),'read_understood':True,'declared':True}
+    return {'payload':p,'hmac_sha256':signature(derive(derive(master,'p3/'+mode),'instructions'),p)}
+
+def verify_ack_key(key,mode,sid,record,t):
+    try:
+        p=record['payload']
+        if set(record)!={'payload','hmac_sha256'} or set(p)!={'schema','exam_id','mode','profile_id','version','instructions_sha256','accepted_at_utc','read_understood','declared'}:raise ValueError()
+        if (p['schema'],p['exam_id'],p['mode'],p['profile_id'],p['version'],p['instructions_sha256'])!=('eee.p3.instructions/1',EXAM,mode,sid,INSTRUCTIONS_VERSION,instructions_digest()):raise ValueError()
+        if p['read_understood'] is not True or p['declared'] is not True:raise ValueError()
+        if not hmac.compare_digest(record['hmac_sha256'],signature(derive(key,'instructions'),p)):raise ValueError()
+        accepted=datetime.fromisoformat(p['accepted_at_utc'])
+        if accepted.utcoffset() is None or accepted>t or (mode=='oficial' and not OPEN<=accepted<CLOSE):raise ValueError()
+        return True
+    except (ValueError,TypeError,KeyError,AttributeError):return False
+
+def verify_ack(master,mode,sid,record,t):
+    return verify_ack_key(derive(master,'p3/'+mode),mode,sid,record,t)
 
 def strict_json(raw):
     def unique(pairs):
@@ -224,13 +270,15 @@ class Store:
     def exists(self,sid):
         self._read_allowed(self.clock())
         with self.backend.tx() as c:return self.backend.sql(c,'SELECT 1 FROM eee_p3_attempts WHERE namespace=? AND sid_index=?',(self.namespace,self._sid(sid))).fetchone() is not None
-    def start(self,sid,declared):
+    def start(self,sid,declared,acknowledgement=None):
         if declared is not True:raise EvaluationError('Confirme la declaración de autoría.')
         idx=self._sid(sid);recovery=secrets.token_urlsafe(32);rec=self._recovery(recovery);aid=secrets.token_hex(8).upper()
         with self.backend.tx(True) as c:
             t=self.clock()
             if not self._open(t):raise EvaluationError('No se admiten nuevos intentos fuera del horario.')
+            if (self.mode=='oficial' or acknowledgement is not None) and not verify_ack_key(self.key,self.mode,sid,acknowledgement,t):raise EvaluationError('Confirme las instrucciones vigentes antes de iniciar.')
             r={'sid':sid,'attempt_id':aid,'started_at_utc':stamp(t),'saved_at_utc':stamp(t),'finalized_at_utc':None,'finish_reason':None,'assignment':self.assignments[sid],'answers':{},'revision':0}
+            if acknowledgement is not None:r['instructions_ack']=copy.deepcopy(acknowledgement)
             blob=seal(self.key,canonical(r),self._context(idx,aid,rec))
             cur=self.backend.sql(c,'INSERT INTO eee_p3_attempts VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING',(self.namespace,idx,aid,rec,blob))
             if cur.rowcount!=1:raise EvaluationError('Ya existe un intento. Use su código de recuperación.')
@@ -269,6 +317,7 @@ class Store:
             items.append(q)
         marked,complete=self.counts(r)
         p={'schema':'eee.p3.delivery/1','version':VERSION,'exam_id':EXAM,'mode':self.mode,'kind':'respaldo' if backup else 'entrega','bank_sha256':self.bank.digest,'source_sha256':self.bank.source_sha256,'profile_id':r['sid'],'attempt_id':r['attempt_id'],'declaration':DECLARATION,'declared':True,'started_at_utc':r['started_at_utc'],'saved_at_utc':r['saved_at_utc'],'finalized_at_utc':r['finalized_at_utc'],'finish_reason':r['finish_reason'],'total':25,'selected':marked,'complete':complete,'items':items}
+        if 'instructions_ack' in r:p['instructions_ack']=copy.deepcopy(r['instructions_ack'])
         out={'payload':p,'integrity_sha256':sha(canonical(p)),'server_hmac_sha256':signature(self.sign_key,p)}
         filename=f'{EXAM}_{self.mode}_{"RESPALDO" if backup else "ENTREGA"}_{r["attempt_id"]}.json'
         return filename,canonical(out)+b'\n'
@@ -282,7 +331,7 @@ class Store:
         integrity=None
         if not self.backend.pg:
             with self.backend.tx() as c:integrity=self.backend.sql(c,'PRAGMA quick_check').fetchone()[0]
-        return {'version':VERSION,'release':RELEASE,'mode':self.mode,'storage':'postgresql' if self.backend.pg else 'sqlite','sqlite_integrity':integrity,'bank_sha256':self.bank.digest,'enabled':len(self.ids),'not_started':len(self.ids)-len(rows),'in_progress':len(rows)-f,'finalized':f,'complete_finalized':sum(bool(r['finalized_at_utc']) and self.counts(r)[1]==25 for r in rows),'unique_question_orders':len({tuple(r['assignment']['questions']) for r in rows}),'min_unique_option_orders_per_question':min(len({tuple(r['assignment']['options'][qid]) for r in rows}) for qid in self.bank.items),'total_pairs_saved':sum(self.counts(r)[1] for r in rows)}
+        return {'version':VERSION,'release':RELEASE,'mode':self.mode,'storage':'postgresql' if self.backend.pg else 'sqlite','sqlite_integrity':integrity,'bank_sha256':self.bank.digest,'enabled':len(self.ids),'not_started':len(self.ids)-len(rows),'in_progress':len(rows)-f,'finalized':f,'complete_finalized':sum(bool(r['finalized_at_utc']) and self.counts(r)[1]==25 for r in rows),'unique_question_orders':len({tuple(r['assignment']['questions']) for r in rows}),'min_unique_option_orders_per_question':min(len({tuple(r['assignment']['options'][qid]) for r in rows}) for qid in self.bank.items),'total_pairs_saved':sum(self.counts(r)[1] for r in rows),'total_selected_saved':sum(self.counts(r)[0] for r in rows),'all_selected_finalized':sum(bool(r['finalized_at_utc']) and self.counts(r)[0]==25 for r in rows),'total_justifications_saved':sum(bool(x['justification'].strip()) for r in rows for x in r['answers'].values())}
     def snapshots(self):
         return [self._snapshot(r,backup=not r['finalized_at_utc']) for r in self.records()]
 
@@ -297,6 +346,8 @@ def verify_receipt(raw,master,bank,ids,mode):
     start=datetime.fromisoformat(p['started_at_utc']);saved=datetime.fromisoformat(p['saved_at_utc'])
     if start.utcoffset() is None or saved.utcoffset() is None or saved<start:raise EvaluationError('Fechas no válidas.')
     if mode=='oficial' and not (OPEN<=start<=saved<CLOSE):raise EvaluationError('Guardado fuera del plazo.')
+    if mode=='oficial' or 'instructions_ack' in p:
+        if not verify_ack(master,mode,p['profile_id'],p.get('instructions_ack'),start):raise EvaluationError('Confirmación de instrucciones no verificable.')
     if p['kind']=='entrega':
         end=datetime.fromisoformat(p['finalized_at_utc'])
         if end.utcoffset() is None or end<saved or p['finish_reason'] not in ('voluntaria','plazo_vencido_sin_cambios'):raise EvaluationError('Finalización no válida.')
