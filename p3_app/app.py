@@ -3,7 +3,9 @@ from __future__ import annotations
 import io, json, secrets, tempfile, time, zipfile
 from pathlib import Path
 import streamlit as st
-from core import (Bank, Backend, Store, EXAM, VERSION, DECLARATION, OPEN, CLOSE, TZ, now,
+import streamlit.components.v1 as components
+from local_checkpoint import slot_for,make_packet,restore
+from core import (Bank, Backend, Store, EXAM, VERSION, RELEASE, DECLARATION, OPEN, CLOSE, TZ, now,
                   key_bytes, accounts_from, token_digest, identify, session_role, decrypt_bundle,
                   question_view, canonical, sha, EvaluationError)
 
@@ -20,9 +22,10 @@ try:
     teacher_digest=token_digest(st.secrets['EEE_P3_TEACHER_TOKEN'])
     accounts=accounts_from(st.secrets['EEE_P3_ACCOUNTS_JSON'],EXAM)
     if not teacher_digest or teacher_digest in accounts.values():raise ValueError()
-    # Fail closed. A student can never use the official mode with an ephemeral DB.
+    # Official mode stays locked until explicit approval of either storage route.
     dsn=st.secrets.get('EEE_P3_DB_DSN','')
-    if mode=='oficial' and (st.secrets.get('EEE_P3_APPROVED') is not True or not dsn):raise ValueError()
+    browser_approved=st.secrets.get('EEE_P3_BROWSER_BACKUP_APPROVED') is True
+    if mode=='oficial' and (st.secrets.get('EEE_P3_APPROVED') is not True or (not dsn and not browser_approved)):raise ValueError()
 except Exception:
     st.title('Estructura y Evolución Estelar')
     stop_error('Evaluación no habilitada. Contacte al profesor.')
@@ -77,11 +80,10 @@ def load_bank(cipher_digest, _blob, content_key):
     return decrypt_bundle(_blob,key_bytes(content_key))
 
 @st.cache_resource
-def open_store(role_mode, profile_ids, bank_digest, storage_key, dsn, _bank):
-    if role_mode=='oficial':backend=Backend(dsn=dsn)
-    elif role_mode=='ensayo' and dsn:backend=Backend(dsn=dsn) # optional durable rehearsal on same service
+def open_store(role_mode, profile_ids, bank_digest, storage_key, dsn, allow_browser, _bank):
+    if role_mode in ('oficial','ensayo') and dsn:backend=Backend(dsn=dsn)
     else:backend=Backend(path=Path(local_storage().name)/'p3.sqlite3')
-    return Store(backend,_bank,profile_ids,key_bytes(storage_key),role_mode)
+    return Store(backend,_bank,profile_ids,key_bytes(storage_key),role_mode,allow_ephemeral_official=allow_browser)
 
 try:
     blob=(ROOT/'contenido_p3.bin').read_bytes()
@@ -89,7 +91,7 @@ try:
     store_key=st.secrets['EEE_P3_STORAGE_KEY'];key_bytes(store_key)
     selected_mode='docente' if role=='teacher' else mode
     ids=('DOCENTE',) if role=='teacher' else tuple(accounts)
-    store=open_store(selected_mode,ids,bank.digest,store_key,dsn if role=='student' else '',bank)
+    store=open_store(selected_mode,ids,bank.digest,store_key,dsn if role=='student' else '',browser_approved,bank)
 except Exception:
     stop_error('No se pudo abrir el contenido o el almacenamiento. Contacte al profesor.')
 
@@ -97,7 +99,7 @@ if st.query_params.get('auditoria')=='1':
     st.title('Auditoría privada · Prueba 3')
     if mode=='bloqueado':st.info('Evaluación oficial aún bloqueada.');st.stop()
     try:
-        cohort=open_store(mode,tuple(accounts),bank.digest,store_key,dsn,bank)
+        cohort=open_store(mode,tuple(accounts),bank.digest,store_key,dsn,browser_approved,bank)
         report=cohort.audit();st.json(report)
         st.download_button('Descargar resumen de auditoría',canonical(report)+b'\n','auditoria_p3.json','application/json',on_click='ignore')
         # Private recovery/export, never accessible to student role.
@@ -113,10 +115,10 @@ if st.query_params.get('auditoria')=='1':
     st.button('Cerrar acceso',on_click=logout);st.stop()
 
 st.title('Prueba 3 — Estructura y Evolución Estelar')
-st.caption('Pregrado · Universidad de La Serena · '+VERSION)
+st.caption('Pregrado · Universidad de La Serena · '+RELEASE)
 if role=='teacher':st.info('Perfil privado de prueba docente · fuera de los recuentos de la clase.')
 elif mode=='ensayo':st.warning('Homologación reservada · no constituye una entrega oficial.')
-if not store.backend.pg:st.caption('Almacenamiento temporal de ensayo: conserve sus archivos descargados.')
+st.caption('Las respuestas guardadas se respaldan automáticamente, de forma cifrada, en este navegador. Use el mismo navegador si necesita recuperar la prueba. Al finalizar, descargue un único archivo de entrega.')
 
 @st.fragment(run_every='15s')
 def exam_clock():
@@ -135,11 +137,52 @@ with st.sidebar:
     exam_clock()
     st.button('Cerrar sesión',on_click=logout,width='stretch')
 
+# Stable component location and opaque per-profile storage slot.
+checkpoint_component=components.declare_component('eee_p3_respaldo',path=str(ROOT/'local_component'))
+slot=slot_for(store,sid)
+
+def local_status(packet=None,request=False):
+    status=checkpoint_component(slot=slot,packet=packet,request=request,key='p3_local_'+slot,default=None)
+    return status if isinstance(status,dict) and status.get('slot')==slot else {}
+
+def waiting_for_local():
+    st.caption('Comprobando el respaldo local…')
+    # A disabled/missing component must not trap a student indefinitely.
+    with st.expander('Si el respaldo local no responde'):
+        st.caption('Si la espera persiste, continúe con el registro del servidor y avise al profesor.')
+        if st.button('Continuar sin confirmación local',key='p3_local_fallback'):
+            st.session_state['p3_local_bypass']=True;st.rerun()
+    st.stop()
+
 recovery=st.session_state.get('p3_recovery')
 if not recovery:
     st.info('Evaluación individual, sin consulta y sin IA. 25 preguntas de selección única. Justifique brevemente cada elección. Guarde cada respuesta antes de cambiar de pregunta. Reserve tiempo para revisar, finalizar y descargar.')
     try:exists=store.exists(sid)
     except Exception:stop_error('No se pudo consultar su intento. Vuelva a entrar o contacte al profesor.')
+    local=local_status(request=not exists)
+    if not exists:
+        if not local and not st.session_state.get('p3_local_bypass'):waiting_for_local()
+        if local.get('state') in ('stored','conflict'):
+            st.subheader('Recuperación excepcional desde este navegador')
+            st.warning('El servidor no encuentra su intento, pero existe un respaldo local. No inicie otro intento. Solicite autorización al profesor.')
+            packet=local.get('packet')
+            if not isinstance(packet,dict) or not packet.get('digest'):
+                st.error('El respaldo no está disponible para recuperación. Contacte al profesor.');st.stop()
+            st.caption('Referencia del respaldo (compártala sólo con el profesor):')
+            st.caption('Revisión registrada en el navegador: '+str(packet.get('revision','—')))
+            st.code(packet['digest'],language=None)
+            with st.form('p3_restore'):
+                rc=st.text_input('Código de recuperación',type='password',max_chars=128)
+                grant=st.text_input('Autorización del profesor',type='password',max_chars=128)
+                submit=st.form_submit_button('Restaurar respaldo local',type='primary')
+            if submit:
+                try:restore(store,sid,rc,packet,grant);st.session_state['p3_recovery']=rc.strip();move('review',0)
+                except EvaluationError as exc:st.warning(str(exc))
+                except Exception:st.error('No se pudo restaurar. No se ha reemplazado ningún intento.')
+            st.stop()
+        if local.get('state')!='empty':
+            st.warning('El respaldo automático local no está disponible. Use un navegador compatible y contacte al profesor si el problema persiste.')
+            if selected_mode=='oficial' and not store.backend.pg:st.stop()
     a,b=st.tabs(['Iniciar actividad','Recuperar un intento'])
     with a:
         if exists:st.info('Ya existe un intento. Use la pestaña Recuperar un intento.')
@@ -168,6 +211,26 @@ with st.sidebar:
     with st.expander('Ver código de recuperación'):
         st.code(recovery,language=None);st.caption('Consérvelo en privado. No lo envíe por correo.')
     st.caption('Intento: '+r['attempt_id'])
+# The packet is created from the committed server record, never from a client draft.
+# Cache exactly one packet per record revision to avoid generating a new nonce on rerun.
+try:
+    fingerprint=sha(canonical(r))
+    cached=st.session_state.get('p3_packet')
+    if not cached or cached[0]!=fingerprint:
+        cached=(fingerprint,make_packet(store,sid,recovery,r));st.session_state['p3_packet']=cached
+    packet=cached[1];local=local_status(packet)
+except Exception:
+    packet=None;local={'state':'error'}
+ack=bool(packet and local.get('state')=='stored' and local.get('digest')==packet['digest'] and local.get('aid')==packet['aid'] and local.get('revision')==packet['revision'])
+if ack:
+    st.caption('Respaldo local confirmado.')
+    st.session_state.pop('p3_local_bypass',None)
+elif local.get('state')=='conflict':
+    st.error('Existe un respaldo local diferente o más reciente. No se ha sobrescrito. Contacte al profesor antes de continuar.')
+    st.stop()
+elif local.get('state')=='error' or st.session_state.get('p3_local_bypass'):
+    st.warning('Registro del servidor disponible, pero respaldo local no confirmado. Descargue un respaldo manual desde la revisión y avise al profesor.')
+else:waiting_for_local()
 marked,complete=store.counts(r)
 
 if r['finalized_at_utc']:
@@ -216,7 +279,7 @@ if screen=='review':
         i=next(i for i,qid in enumerate(order) if not (r['answers'].get(qid,{}).get('option') and r['answers'].get(qid,{}).get('justification')));move('question',i)
     try:name,data=store.export(sid,recovery,backup=True);st.download_button('Descargar respaldo de respuestas guardadas (.json)',data,name,'application/json',on_click='ignore',width='stretch')
     except Exception:st.warning('No se pudo generar el respaldo.')
-    st.caption('El respaldo no es la entrega final y no restaura por sí solo un servidor que perdió datos.')
+    st.caption('El respaldo descargado no es la entrega final. La copia automática del navegador permite una recuperación excepcional con autorización del profesor.')
     with st.form('p3_finish'):
         confirmed=st.checkbox('Confirmo que deseo entregar estas respuestas de forma definitiva.')
         finish=st.form_submit_button('Finalizar y generar archivo',type='primary',width='stretch')

@@ -12,7 +12,8 @@ from cryptography.exceptions import InvalidTag
 from privacy import derive, seal, unseal, blind_index
 from evaluation_config import EvaluationError
 
-VERSION='P3-R01-mirror-1'
+VERSION='P3-R01-mirror-1'  # receipt protocol remains compatible with R01
+RELEASE='P3-R02-respaldo-1'
 EXAM='EEE-2026-P3-R01'
 N=21
 TZ=ZoneInfo('America/Santiago')
@@ -177,9 +178,9 @@ class Backend:
 
 class Store:
     """A separate, encrypted namespace per mode. Server time is checked inside writes."""
-    def __init__(self,backend,bank,ids,master,mode,clock=now):
+    def __init__(self,backend,bank,ids,master,mode,clock=now,*,allow_ephemeral_official=False):
         if mode not in ('ensayo','docente','oficial'):raise EvaluationError('Modo no válido.')
-        if mode=='oficial' and not backend.pg:raise EvaluationError('La evaluación oficial exige almacenamiento persistente configurado.')
+        if mode=='oficial' and not backend.pg and not allow_ephemeral_official:raise EvaluationError('La evaluación oficial exige almacenamiento persistente configurado.')
         if mode=='docente' and list(ids)!=['DOCENTE']:raise EvaluationError('Registro docente inválido.')
         if mode!='docente' and (len(ids)!=N or any(not re.fullmatch(SID_RE,x) for x in ids)):raise EvaluationError('Registro de 21 perfiles requerido.')
         self.backend=backend;self.bank=bank;self.ids=tuple(sorted(ids));self.mode=mode;self.clock=clock
@@ -229,7 +230,7 @@ class Store:
         with self.backend.tx(True) as c:
             t=self.clock()
             if not self._open(t):raise EvaluationError('No se admiten nuevos intentos fuera del horario.')
-            r={'sid':sid,'attempt_id':aid,'started_at_utc':stamp(t),'saved_at_utc':stamp(t),'finalized_at_utc':None,'finish_reason':None,'assignment':self.assignments[sid],'answers':{}}
+            r={'sid':sid,'attempt_id':aid,'started_at_utc':stamp(t),'saved_at_utc':stamp(t),'finalized_at_utc':None,'finish_reason':None,'assignment':self.assignments[sid],'answers':{},'revision':0}
             blob=seal(self.key,canonical(r),self._context(idx,aid,rec))
             cur=self.backend.sql(c,'INSERT INTO eee_p3_attempts VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING',(self.namespace,idx,aid,rec,blob))
             if cur.rowcount!=1:raise EvaluationError('Ya existe un intento. Use su código de recuperación.')
@@ -247,13 +248,13 @@ class Store:
             if not self._open(t) or r['finalized_at_utc']:raise EvaluationError('La prueba está cerrada para cambios. Conserve o descargue lo guardado.')
             if option or j:r['answers'][qid]={'option':option,'justification':j}
             else:r['answers'].pop(qid,None)
-            r['saved_at_utc']=stamp(t);self._update(c,row,r);return r
+            r['saved_at_utc']=stamp(t);r['revision']=r.get('revision',0)+1;self._update(c,row,r);return r
     def finish(self,sid,code,confirmed):
         if code is None or confirmed is not True:raise EvaluationError('Confirme la finalización.')
         with self.backend.tx(True) as c:
             row,r=self._lookup(c,sid,code,True);t=self.clock();self._read_allowed(t)
             if not r['finalized_at_utc']:
-                r['finalized_at_utc']=stamp(t);r['finish_reason']='plazo_vencido_sin_cambios' if not self._open(t) else 'voluntaria'
+                r['revision']=r.get('revision',0)+1;r['finalized_at_utc']=stamp(t);r['finish_reason']='plazo_vencido_sin_cambios' if not self._open(t) else 'voluntaria'
                 self._update(c,row,r)
             return r
     def counts(self,r):
@@ -281,7 +282,7 @@ class Store:
         integrity=None
         if not self.backend.pg:
             with self.backend.tx() as c:integrity=self.backend.sql(c,'PRAGMA quick_check').fetchone()[0]
-        return {'version':VERSION,'mode':self.mode,'storage':'postgresql' if self.backend.pg else 'sqlite','sqlite_integrity':integrity,'bank_sha256':self.bank.digest,'enabled':len(self.ids),'not_started':len(self.ids)-len(rows),'in_progress':len(rows)-f,'finalized':f,'complete_finalized':sum(bool(r['finalized_at_utc']) and self.counts(r)[1]==25 for r in rows),'unique_question_orders':len({tuple(r['assignment']['questions']) for r in rows}),'min_unique_option_orders_per_question':min(len({tuple(r['assignment']['options'][qid]) for r in rows}) for qid in self.bank.items),'total_pairs_saved':sum(self.counts(r)[1] for r in rows)}
+        return {'version':VERSION,'release':RELEASE,'mode':self.mode,'storage':'postgresql' if self.backend.pg else 'sqlite','sqlite_integrity':integrity,'bank_sha256':self.bank.digest,'enabled':len(self.ids),'not_started':len(self.ids)-len(rows),'in_progress':len(rows)-f,'finalized':f,'complete_finalized':sum(bool(r['finalized_at_utc']) and self.counts(r)[1]==25 for r in rows),'unique_question_orders':len({tuple(r['assignment']['questions']) for r in rows}),'min_unique_option_orders_per_question':min(len({tuple(r['assignment']['options'][qid]) for r in rows}) for qid in self.bank.items),'total_pairs_saved':sum(self.counts(r)[1] for r in rows)}
     def snapshots(self):
         return [self._snapshot(r,backup=not r['finalized_at_utc']) for r in self.records()]
 

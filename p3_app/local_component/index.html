@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Respaldo local</title>
+<style>body{margin:0;font:12px system-ui,sans-serif;color:inherit;} #status{min-height:18px;padding:2px 0;opacity:.85;} @media(prefers-color-scheme:dark){body{color:#ddd}}</style></head>
+<body><div id="status" role="status" aria-live="polite">Comprobando respaldo local…</div>
+<script>
+'use strict';
+// Streamlit component protocol, self-contained (no third-party script or network).
+const DB='eee-p3-r02-local', STORE='checkpoints', MAX=180000;
+const status=document.getElementById('status');
+let queue=Promise.resolve(), last='', parentOrigin=null;
+function send(type,fields={}) { window.parent.postMessage({isStreamlitMessage:true,type,...fields},parentOrigin||'*'); }
+function report(v,msg) { status.textContent=msg; const k=JSON.stringify(v); if(k!==last){last=k;send('streamlit:setComponentValue',{value:v,dataType:'json'});} send('streamlit:setFrameHeight',{height:24}); }
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE);};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error('blocked'));});}
+const hex64=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const valid=p=>p&&typeof p==='object'&&/^[A-F0-9]{16}$/.test(p.aid)&&Number.isSafeInteger(p.revision)&&p.revision>=0&&typeof p.token==='string'&&p.token.length>0&&p.token.length<=MAX&&hex64(p.digest);
+async function digest(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function transact(slot,packet){
+  if(packet&&(!valid(packet)||await digest(packet.token)!==packet.digest))throw Error('packet');
+  const db=await openDB();
+  try {return await new Promise((resolve,reject)=>{
+    let tx; try{tx=db.transaction(STORE,'readwrite',{durability:'strict'});}catch(e){tx=db.transaction(STORE,'readwrite');}
+    const os=tx.objectStore(STORE),g=os.get(slot);let output;
+    g.onsuccess=()=>{
+      const old=g.result;
+      if(old!==undefined&&!valid(old)){output={state:'conflict'};return;}
+      if(packet){
+        if(old&&(old.aid!==packet.aid||old.revision>packet.revision)){output={state:'conflict',packet:old};return;}
+        if(!old||old.digest!==packet.digest)os.put(packet,slot);
+        output={state:'stored',packet};
+      }else if(old){output={state:'stored',packet:old};}
+      else{ // Check write permission before starting; no persistent empty record.
+        os.put('probe',slot+'-probe');os.delete(slot+'-probe');output={state:'empty'};
+      }
+    };
+    tx.oncomplete=()=>resolve(output);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('abort'));
+  });}finally{db.close();}
+}
+async function render(args){
+  const slot=args.slot; if(!hex64(slot))return;
+  try{
+    const v=await transact(slot,args.packet||null),p=v.packet;
+    const out={slot,state:v.state};
+    if(p){out.aid=p.aid;out.revision=p.revision;out.digest=p.digest;if(args.request===true)out.packet=p;}
+    report(out,v.state==='stored'?'Respaldo local actualizado.':v.state==='empty'?'Respaldo local disponible.':'Respaldo local en conflicto. No se ha reemplazado.');
+  }catch(e){report({slot,state:'error'},'Respaldo local no disponible; conserve el respaldo del servidor.');}
+}
+window.addEventListener('message',e=>{if(e.source!==window.parent||!e.data||e.data.type!=='streamlit:render')return;if(parentOrigin===null)parentOrigin=e.origin; if(e.origin!==parentOrigin)return; const args=e.data.args||{};queue=queue.then(()=>render(args)).catch(()=>{});});
+send('streamlit:componentReady',{apiVersion:1});send('streamlit:setFrameHeight',{height:24});
+</script></body></html>
