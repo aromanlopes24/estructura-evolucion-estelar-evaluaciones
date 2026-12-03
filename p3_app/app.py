@@ -56,7 +56,7 @@ if identity is None:
     st.info('Ingrese su código personal de acceso. No introduzca su nombre, RUT ni correo.')
     if mode=='ensayo':st.warning('Instancia reservada de homologación · Sólo perfiles de prueba autorizados.')
     if mode=='bloqueado':st.info('La evaluación todavía no está habilitada para estudiantes.')
-    st.caption('Horario de la evaluación oficial: jueves 3 de diciembre de 2026, 09:45–11:15 (hora de Chile).')
+    st.caption('Horario de la evaluación oficial: jueves 3 de diciembre de 2026, 15:00–16:30 (hora de Chile).')
     with st.form('p3_access',clear_on_submit=True):
         candidate=st.text_input('Código personal de acceso',type='password',max_chars=128)
         submitted=st.form_submit_button('Entrar',type='primary')
@@ -68,7 +68,25 @@ if identity is None:
             st.session_state['p3_login']=login;st.session_state['p3_login_mode']=mode;st.rerun()
     st.stop()
 role,sid=identity
-if st.query_params.get('auditoria')=='1' and role!='teacher':stop_error('Acceso reservado al profesor.')
+if (st.query_params.get('auditoria')=='1' or st.query_params.get('verificar_acessos')=='1') and role!='teacher':stop_error('Acceso reservado al profesor.')
+
+# Read-only teacher preflight: prove which cohort is loaded without opening the bank,
+# reading attempts, disclosing individual hashes, or accepting an exam declaration.
+if st.query_params.get('verificar_acessos')=='1':
+    st.title('Verificación privada de accesos · Prueba 3')
+    report={'release':RELEASE,'mode':mode,'enabled':len(accounts),
+            'accounts_sha256':sha(canonical(accounts)),
+            'open_local':OPEN.astimezone(TZ).isoformat(),
+            'close_local':CLOSE.astimezone(TZ).isoformat(),
+            'preflight_only':preflight_only,
+            'official_approved':st.secrets.get('EEE_P3_APPROVED') is True,
+            'browser_backup_approved':browser_approved,
+            'external_storage_configured':bool(dsn),
+            'before_open':now()<OPEN}
+    st.json(report)
+    st.download_button('Descargar verificación de accesos',canonical(report)+b'\n','verificacion_accesos_p3.json','application/json',on_click='ignore')
+    st.button('Cerrar acceso',on_click=logout)
+    st.stop()
 
 selected_mode='docente' if role=='teacher' else mode
 
@@ -114,7 +132,7 @@ def opening_watch():
 if preflight_only or not content_available(mode,now()):
     st.title('Prueba 3 — Estructura y Evolución Estelar')
     st.caption('Pregrado · Universidad de La Serena · '+RELEASE)
-    st.info('La evaluación aún no está habilitada. Las preguntas se habilitarán a las 09:45 del jueves 3 de diciembre de 2026.')
+    st.info('La evaluación aún no está habilitada. Las preguntas se habilitarán a las 15:00 del jueves 3 de diciembre de 2026.')
     if mode=='oficial':clock_panel(waiting=True)
     instructions_panel()
     st.button('Iniciar actividad',disabled=True,type='primary')
@@ -177,7 +195,7 @@ if selected_mode=='oficial':clock_panel()
 
 def exam_clock():
     if selected_mode!='oficial':
-        st.caption('Ensayo sin límite horario; prueba oficial 09:45–11:15.')
+        st.caption('Ensayo sin límite horario; prueba oficial 15:00–16:30.')
     else:clock_panel()
 
 with st.sidebar:

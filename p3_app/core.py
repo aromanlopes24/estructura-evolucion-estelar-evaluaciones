@@ -13,24 +13,24 @@ from privacy import derive, seal, unseal, blind_index
 from evaluation_config import EvaluationError
 
 VERSION='P3-R01-mirror-1'  # receipt protocol remains compatible with R01
-RELEASE='P3-R04D-operacional-1'
+RELEASE='P3-R04E-reagendado-1'
 EXAM='EEE-2026-P3-R01'
 N=21
 TZ=ZoneInfo('America/Santiago')
-OPEN=datetime(2026,12,3,9,45,tzinfo=TZ).astimezone(timezone.utc)
-CLOSE=datetime(2026,12,3,11,15,tzinfo=TZ).astimezone(timezone.utc)
+OPEN=datetime(2026,12,3,15,0,tzinfo=TZ).astimezone(timezone.utc)
+CLOSE=datetime(2026,12,3,16,30,tzinfo=TZ).astimezone(timezone.utc)
 DECLARATION='Declaro que realizo esta evaluación personalmente, sin la ayuda de terceros, y que las respuestas entregadas son de mi propia autoría.'
 ACK_LABEL='He leído y comprendido las instrucciones y los criterios de evaluación de esta prueba.'
-INSTRUCTIONS_VERSION='P3-R04D-instrucciones-20261127'
+INSTRUCTIONS_VERSION='P3-R04E-instrucciones-20261203'
 INSTRUCTIONS=(
     'La evaluación es individual. Las respuestas deben ser de autoría propia.',
     'La prueba contiene 25 preguntas de selección única, con orden individualizado. Cada alternativa correcta vale 3,2 puntos; la justificación es facultativa y aporta 0, 0,4 o 0,8 puntos según su validez física, incluso si la alternativa es incorrecta o está en blanco. No hay descuento adicional por respuestas incorrectas.',
     'Puntaje máximo: 100. Escala de 1,0 a 7,0, exigencia del 60 %. Se redondea sólo la nota final a una décima. Con las 25 alternativas correctas y sin justificaciones se obtienen 80 puntos (nota 5,5).',
-    'La prueba abre el jueves 3 de diciembre de 2026 a las 09:45 y cierra a las 11:15 (hora de Chile continental, America/Santiago). Si entra tarde, el cierre no se desplaza.',
+    'La prueba abre el jueves 3 de diciembre de 2026 a las 15:00 y cierra a las 16:30 (hora de Chile continental, America/Santiago). Si entra tarde, el cierre no se desplaza.',
     'Responda primero las alternativas si lo desea y utilice el tiempo restante para justificar y revisar. Una o dos frases fundamentadas, o una relación matemática interpretada, bastan.',
     'Pulse Guardar después de cada respuesta o edición y compruebe la confirmación. Se conservan las respuestas guardadas en el servidor y un respaldo cifrado automático en este navegador. Use una ventana normal, no privada.',
     'Conserve en privado el código de recuperación. Si se interrumpe la conexión, vuelva con el mismo navegador. Si el servidor pierde el intento, el profesor puede autorizar la restauración del respaldo local; no borre los datos del navegador.',
-    'A las 11:15 se bloquean los nuevos intentos y los cambios de respuestas. Reserve tiempo para guardar, revisar y finalizar. Después del cierre sólo se puede finalizar y descargar lo ya guardado.',
+    'A las 16:30 se bloquean los nuevos intentos y los cambios de respuestas. Reserve tiempo para guardar, revisar y finalizar. Después del cierre sólo se puede finalizar y descargar lo ya guardado.',
     'Descargue un único JSON de entrega definitiva y envíelo desde su correo institucional a aroman@userena.cl, conforme a las instrucciones de Moodle. No modifique el archivo ni envíe códigos personales o de recuperación. La descarga no envía correo automáticamente.'
 )
 AAD=b'EEE-P3-R01:contenido:v1'
